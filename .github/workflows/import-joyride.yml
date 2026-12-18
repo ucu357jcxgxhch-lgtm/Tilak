@@ -44,15 +44,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Configure and install Android SDK 37
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$SDK_ROOT/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
-          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
-          yes | "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" --licenses
-          "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+      - name: Install Android SDK 37
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
