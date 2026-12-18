@@ -278,7 +278,7 @@ private fun BuildChatApp(controller: LocalAiController) {
                         }
                         if (state.downloading) {
                             Spacer(Modifier.height(8.dp))
-                            LinearProgressIndicator(progress = { state.progress / 100f }, modifier = Modifier.fillMaxWidth())
+                            LinearProgressIndicator(progress = state.progress / 100f, modifier = Modifier.fillMaxWidth())
                             Text("${state.progress}% • लगभग 328 MiB", color = Color(0xFFB9C9DA), fontSize = 11.sp)
                         } else if (!state.modelReady) {
                             Spacer(Modifier.height(8.dp))
