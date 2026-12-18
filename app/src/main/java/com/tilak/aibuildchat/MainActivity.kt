@@ -162,12 +162,10 @@ private class LocalAiController(private val context: Context) {
             }
             try {
                 val conversation = if (buildMode) buildConversation else aiConversation
-                checkNotNull(conversation).sendMessageStream(clean).collect { chunk ->
-                    val piece = chunk.toString()
-                    _state.update { s ->
-                        if (buildMode) s.copy(buildMessages = s.buildMessages.map { if (it.id == replyLine.id) it.copy(text = it.text + piece) else it })
-                        else s.copy(aiMessages = s.aiMessages.map { if (it.id == replyLine.id) it.copy(text = it.text + piece) else it })
-                    }
+                val answer = checkNotNull(conversation).sendMessage(clean)
+                _state.update { s ->
+                    if (buildMode) s.copy(buildMessages = s.buildMessages.map { if (it.id == replyLine.id) it.copy(text = answer) else it })
+                    else s.copy(aiMessages = s.aiMessages.map { if (it.id == replyLine.id) it.copy(text = answer) else it })
                 }
             } catch (e: Exception) {
                 _state.update { it.copy(error = e.message ?: "लोकल AI जवाब नहीं दे पाया") }
