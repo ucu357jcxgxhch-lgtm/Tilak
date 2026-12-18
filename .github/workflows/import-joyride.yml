@@ -1,0 +1,99 @@
+name: Import Joyride and Build APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-joyride.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Tilak repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Clone complete upstream Joyride source
+        run: git clone --depth 1 https://github.com/fundotinc/joyride.git /tmp/joyride
+      - name: Replace repository contents with upstream source
+        run: |
+          rsync -a --delete --exclude='.git' /tmp/joyride/ ./
+          mkdir -p .github/workflows
+          cat > .github/workflows/joyride-android.yml <<'WORKFLOW'
+          name: Joyride Android Build
+          on:
+            push:
+              branches: [main]
+            pull_request:
+              branches: [main]
+            workflow_dispatch:
+          permissions:
+            contents: read
+          jobs:
+            build:
+              runs-on: ubuntu-latest
+              timeout-minutes: 45
+              steps:
+                - uses: actions/checkout@v4
+                - uses: actions/setup-java@v4
+                  with:
+                    distribution: temurin
+                    java-version: '21'
+                - uses: android-actions/setup-android@v3
+                - name: Install Android SDK 37
+                  run: sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+                - uses: actions/setup-node@v4
+                  with:
+                    node-version: '24'
+                - name: JavaScript tests
+                  run: node --test tests/*.test.mjs
+                - name: Android unit tests
+                  run: ./gradlew --no-daemon testDebugUnitTest
+                - name: Android release lint
+                  run: ./gradlew --no-daemon lintRelease
+                - name: Build debug APK
+                  run: ./gradlew --no-daemon assembleDebug
+                - uses: actions/upload-artifact@v4
+                  with:
+                    name: joyride-debug-apk
+                    path: app/build/outputs/apk/debug/app-debug.apk
+                    if-no-files-found: error
+          WORKFLOW
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Replace Tilak project with complete upstream Joyride source"
+          git push origin HEAD:main
+      - name: Set up JDK 21 for this run
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK 37
+        run: sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run JavaScript tests
+        run: node --test tests/*.test.mjs
+      - name: Run Android unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Run Android release lint
+        run: ./gradlew --no-daemon lintRelease
+      - name: Build debug APK
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: joyride-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
