@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: joyride-import-and-build
+  cancel-in-progress: true
+
 jobs:
   import-and-build:
     runs-on: ubuntu-latest
@@ -68,6 +72,8 @@ jobs:
           WORKFLOW
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git reset --mixed origin/main
           git add -A
           git commit -m "Replace Tilak project with complete upstream Joyride source"
           git push origin HEAD:main
