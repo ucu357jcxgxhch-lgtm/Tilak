@@ -1,20 +1,46 @@
-# AI BUILD CHAT
+# <img src="docs/icon.svg" width="40" height="40" align="absmiddle" alt=""> Joyride
 
-A lightweight Android chat-style project workspace for Tilak.
+An experimental port of OpenAI's Skydive to Android. **[Install Here](https://github.com/fundotinc/joyride/releases/latest)**
 
-## Included
-- Native Kotlin + Jetpack Compose Android interface for Redmi/Android.
-- Chat messages persist locally on the phone.
-- Build-status panel in the chat screen.
-- GitHub Actions builds a debug APK on pushes to `main` and uploads it as `AI-BUILD-CHAT-APK`.
-- No API-key fields and no secrets embedded in source.
+[![Discord](https://img.shields.io/discord/1544483755685585028?label=Discord&logo=discord&logoColor=white&color=5865F2)](https://discord.gg/qYBbGmwBhr)
 
-## Important integration status
-This first version is the chat UI and Android project scaffold. It does not yet include an AI model or a remote Codex/Termux bridge. Sending a prompt saves it in chat; it does not automatically generate code yet. Codex must be run in an authorized coding environment to modify project files. Termux remains a separate local tool.
+https://github.com/user-attachments/assets/b813320c-8d24-4f45-96f4-c1636f3f0c61
 
-## Get the APK
-Open the repository's **Actions** tab, select the latest **Android APK Build** run, and download **AI-BUILD-CHAT-APK** from its Artifacts section after the run succeeds.
+[Install the latest APK](https://github.com/fundotinc/joyride/releases/latest) on an ARM64 phone running Android 13 or later.
 
-## Local build
-Requires JDK 17, Android SDK 34, and Gradle 8.x:
-`gradle assembleDebug`
+## How to use
+
+1. Unpack the Joyride package.
+2. Sign in with ChatGPT.
+3. Tap **Enable app access**, then turn on [**Joyride Controls**](docs/controls.jpg) in Android’s Accessibility settings.
+4. Tap **Start**.
+
+To launch from Quick Settings, open the **•••** menu, choose **Add to Quick Settings**, and confirm. Tap the Joyride tile to start a session. When it shows **Active**, tap it again to stop sharing.
+
+To add a home screen widget, open the **•••** menu and choose [**Add Widget to Home**](docs/widget.png). Tap Joy in the widget to start a session. The widget stays empty until the session ends and Joy returns.
+
+During a session, Joyride shares your screen and microphone audio with OpenAI. Return to Joyride and tap **Stop** to end sharing. Sessions end automatically after 10 minutes.
+
+## Develop
+
+Use JDK 21, Android SDK 37, Build Tools 37.0.0 or 36.0.0, and Node 24+. Set `JAVA_HOME` and `ANDROID_HOME`.
+
+For a debug build, run `./gradlew assembleDebug` and install `app/build/outputs/apk/debug/app-debug.apk`.
+
+```sh
+./gradlew testDebugUnitTest lintRelease
+node --test tests/*.test.mjs
+./gradlew connectedDebugAndroidTest  # Set ANDROID_SERIAL first
+```
+
+The [device benchmark](docs/benchmark.md) runs locally without a ChatGPT account.
+
+## Release
+
+Bump `versionCode` and `versionName` in `app/build.gradle.kts`. Point `SKYDROID_KEY_DIR` (default `~/.local/share/skydroid`) at the original `release.p12` (alias `skydroid`) and its one-line `password` file.
+
+Run `./scripts/release.sh` to test, sign, and verify. Attach `joyride.apk` and `joyride.apk.sha256` from `app/build/outputs/apk/release/` to a private GitHub Release.
+
+---
+
+[MIT License](LICENSE). Made by [fun.inc](https://fun.inc/). Not affiliated with OpenAI.

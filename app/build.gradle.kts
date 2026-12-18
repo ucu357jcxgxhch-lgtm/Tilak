@@ -1,39 +1,56 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+plugins { id("com.android.application") }
 
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
-}
 android {
-    namespace = "com.tilak.aibuildchat"
-    compileSdk = 34
+    namespace = "inc.fun.joyride"
+    compileSdk = 37
+    // F-Droid requires the APK signature block to omit Play dependency metadata.
+    dependenciesInfo { includeInApk = false }
     defaultConfig {
-        applicationId = "com.tilak.aibuildchat"
-        minSdk = 24
-        targetSdk = 34
-        versionCode = 2
-        versionName = "2.0-local-ai"
+        applicationId = "inc.fun.joyride"
+        minSdk = 33
+        targetSdk = 37
+        versionCode = 23
+        versionName = "0.1.22"
+        ndk { abiFilters += "arm64-v8a" }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    buildFeatures { compose = true }
+    sourceSets.named("main") {
+        java.directories.add("../kernel/service/src")
+        kotlin.directories.add("../kernel/service/src")
+        assets.directories.add("../kernel/runtime")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-}
-kotlin {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_17
+    val releaseStore = providers.environmentVariable("SKYDROID_STORE").orNull
+    if (releaseStore != null) {
+        signingConfigs.create("prototype") {
+            storeFile = file(releaseStore)
+            storePassword = providers.environmentVariable("SKYDROID_PASSWORD").get()
+            keyAlias = "skydroid"
+            keyPassword = storePassword
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (releaseStore != null) signingConfig = signingConfigs.getByName("prototype")
+        }
+        debug { applicationIdSuffix = ".debug" }
     }
 }
+
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2024.06.00"))
-    implementation("androidx.activity:activity-compose:1.9.0")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.activity:activity:1.13.0")
+    implementation("androidx.browser:browser:1.10.0")
+    implementation("io.github.dokar3:quickjs-kt-android:1.0.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.0")
-    debugImplementation("androidx.compose.ui:ui-tooling")
+    implementation("io.github.webrtc-sdk:android:150.7871.10")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
 }
