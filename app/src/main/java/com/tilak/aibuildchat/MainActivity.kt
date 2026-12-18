@@ -162,7 +162,7 @@ private class LocalAiController(private val context: Context) {
             }
             try {
                 val conversation = if (buildMode) buildConversation else aiConversation
-                val answer = checkNotNull(conversation).sendMessage(clean)
+                val answer = checkNotNull(conversation).sendMessage(clean).toString()
                 _state.update { s ->
                     if (buildMode) s.copy(buildMessages = s.buildMessages.map { if (it.id == replyLine.id) it.copy(text = answer) else it })
                     else s.copy(aiMessages = s.aiMessages.map { if (it.id == replyLine.id) it.copy(text = answer) else it })
