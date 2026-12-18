@@ -42,7 +42,7 @@ import java.net.URL
 import java.util.concurrent.Executors
 
 private const val MODEL_FILE = "Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm"
-private const val MODEL_URL = "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm"
+private const val MODEL_URL = "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm?download=true"
 private const val MODEL_EXPECTED_BYTES = 343932928L // 328 MiB, as listed on the model card
 
 private enum class AppPage { AI_CHAT, BUILD_STUDIO }
@@ -86,28 +86,44 @@ private class LocalAiController(private val context: Context) {
             _state.update { it.copy(downloading = true, progress = 0, error = null, status = "लोकल मॉडल डाउनलोड हो रहा है…") }
             try {
                 val connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 20000
-                    readTimeout = 60000
+                    connectTimeout = 30000
+                    readTimeout = 120000
                     instanceFollowRedirects = true
                     requestMethod = "GET"
+                    setRequestProperty("User-Agent", "TilakLocalAI/1.0 (Android)")
+                    setRequestProperty("Accept", "application/octet-stream")
+                    setRequestProperty("Accept-Encoding", "identity")
                 }
                 connection.connect()
-                if (connection.responseCode !in 200..299) error("डाउनलोड सर्वर ने HTTP ${connection.responseCode} दिया")
+                val responseCode = connection.responseCode
+                if (responseCode !in 200..299) {
+                    val serverMessage = runCatching { connection.errorStream?.bufferedReader()?.use { it.readText().take(300) } }.getOrNull()
+                    connection.disconnect()
+                    error("मॉडल सर्वर HTTP $responseCode: ${serverMessage ?: "डाउनलोड लिंक उपलब्ध नहीं"}")
+                }
                 val total = connection.contentLengthLong.takeIf { it > 0 } ?: MODEL_EXPECTED_BYTES
+                val contentType = connection.contentType.orEmpty()
+                if (contentType.contains("text/html", ignoreCase = true)) {
+                    connection.disconnect()
+                    error("मॉडल की जगह वेबसाइट का पेज मिला। इंटरनेट बदलकर फिर कोशिश करें।")
+                }
+                var done = 0L
                 connection.inputStream.use { input ->
                     part.outputStream().buffered().use { output ->
-                        val buffer = ByteArray(1024 * 256)
-                        var count: Int
-                        var done = 0L
-                        while (input.read(buffer).also { count = it } >= 0) {
+                        val buffer = ByteArray(256 * 1024)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
                             if (count == 0) continue
                             output.write(buffer, 0, count)
                             done += count
                             _state.update { it.copy(progress = ((done * 100) / total).toInt().coerceIn(0, 100)) }
                         }
+                        output.flush()
                     }
                 }
                 connection.disconnect()
+                if (done == 0L) error("Hugging Face से खाली फाइल मिली (0 bytes)। इंटरनेट कनेक्शन बदलकर फिर कोशिश करें।")
                 val size = part.length()
                 if (size !in (MODEL_EXPECTED_BYTES - 1048576)..(MODEL_EXPECTED_BYTES + 1048576)) {
                     part.delete()
