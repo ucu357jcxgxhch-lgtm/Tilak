@@ -1,3 +1,4 @@
+# Trigger Joyride source import and full build
 name: Import Joyride and Build APK
 
 on:
