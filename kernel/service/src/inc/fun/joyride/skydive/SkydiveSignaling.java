@@ -20,8 +20,8 @@ final class SkydiveSignaling implements AutoCloseable {
         final String wire;
         Platform(String wire) { this.wire = wire; }
     }
-    // TODO: Switch to ANDROID before release, once Android offers are supported.
-    private static final Platform PROTOTYPE_PLATFORM = Platform.MACOS_EVALUATION;
+    // This client runs on Android; send the platform actually used by the device.
+    private static final Platform PROTOTYPE_PLATFORM = Platform.ANDROID;
     interface Login { String current(int remainingMs) throws Exception; }
     static final class Status extends IOException {
         final int code;

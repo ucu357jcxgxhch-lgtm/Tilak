@@ -75,7 +75,8 @@ class SkydiveForeground : android.app.Service() {
             gesture = SkydiveGesture(ax, screen, controls!!, timing.getJSONObject("input").getLong("skydiveHoldMs"))
             MainActivity.update(getString(R.string.connecting))
             StartWidget.refresh(this)
-            check(ax.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME))
+            // Keep Joyride visible while authentication and signaling are pending.
+            // Move to Home only after the remote session is actually connected.
             peer = SkydivePeer(this, task, projection, captureSize()).also { it.start() }
             main.postDelayed(deadline, handshake.toLong())
             main.postDelayed({ end(getString(R.string.pill_timeout), timedOut = true) },
@@ -87,6 +88,13 @@ class SkydiveForeground : android.app.Service() {
     fun connected(voice: Boolean) {
         if (active !== this) return
         main.removeCallbacks(deadline)
+        // The app must remain visible until the peer is connected; otherwise a
+        // failed handshake looks like Joyride simply closed. Now that the session
+        // is live, move Home so the user can choose the app to control.
+        if (!ax.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)) {
+            end("Could not open the Home screen. Check app control and try again.")
+            return
+        }
         controls?.connected(voice)
         MainActivity.update(getString(if (voice) R.string.listening else R.string.working))
         observe()
