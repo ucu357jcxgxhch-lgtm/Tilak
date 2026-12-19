@@ -358,10 +358,10 @@ class VoiceAssistantActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun readApiKey(): String? = try {
-        val packed = Base64.decode(
-            getSharedPreferences("voice_secure", MODE_PRIVATE).getString("groq_key", null),
-            Base64.NO_WRAP
-        )
+        val encoded = getSharedPreferences("voice_secure", MODE_PRIVATE).getString("groq_key", null)
+            ?: return null
+        val packed = Base64.decode(encoded, Base64.NO_WRAP)
+        if (packed.size <= 12) return null
         val iv = packed.copyOfRange(0, 12)
         val data = packed.copyOfRange(12, packed.size)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
