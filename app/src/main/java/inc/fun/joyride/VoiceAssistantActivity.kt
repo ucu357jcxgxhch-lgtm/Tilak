@@ -357,7 +357,8 @@ class VoiceAssistantActivity : Activity(), TextToSpeech.OnInitListener {
             .putString("groq_key", Base64.encodeToString(packed, Base64.NO_WRAP)).apply()
     }
 
-    private fun readApiKey(): String? = try {
+    private fun readApiKey(): String? {
+        return try {
         val encoded = getSharedPreferences("voice_secure", MODE_PRIVATE).getString("groq_key", null)
             ?: return null
         val packed = Base64.decode(encoded, Base64.NO_WRAP)
@@ -367,7 +368,8 @@ class VoiceAssistantActivity : Activity(), TextToSpeech.OnInitListener {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
         String(cipher.doFinal(data), Charsets.UTF_8)
-    } catch (_: Exception) { null }
+        } catch (_: Exception) { null }
+    }
 
     private fun secretKey(): SecretKey {
         val store = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
